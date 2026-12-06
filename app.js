@@ -6,12 +6,10 @@
 
 const STORAGE_KEYS = {
   HISTORY: "florascan_history_v1",
-  WORKER_URL: "florascan_worker_url_v1",
 };
 
-// Default Cloudflare Worker endpoint (users can override in About & API tab)
+// Shared Cloudflare Worker endpoint for all visitors.
 const DEFAULT_WORKER_URL = "https://florascan-ai-proxy.sethmugar.workers.dev";
-const PREVIOUS_WORKER_URL = "https://florascan-ai.sethmugar.workers.dev";
 
 const state = {
   selectedBlob: null,
@@ -21,7 +19,7 @@ const state = {
   currentScanRecord: null,
   activeMatchIndex: 0,
   history: [],
-  workerUrl: "",
+  workerUrl: DEFAULT_WORKER_URL,
 };
 
 // ==================== INITIALIZATION ====================
@@ -29,10 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
   loadPersistedState();
   bindNavigation();
   bindScannerEvents();
-  bindConfigEvents();
+  bindHistoryEvents();
   renderDashboard();
   renderHistory();
-  checkWorkerConfiguration();
 });
 
 function loadPersistedState() {
@@ -41,33 +38,6 @@ function loadPersistedState() {
     state.history = savedHistory ? JSON.parse(savedHistory) : [];
   } catch {
     state.history = [];
-  }
-
-  const storedWorkerUrl = localStorage.getItem(STORAGE_KEYS.WORKER_URL);
-  const savedWorkerUrl =
-    !storedWorkerUrl || storedWorkerUrl === PREVIOUS_WORKER_URL
-      ? DEFAULT_WORKER_URL
-      : storedWorkerUrl;
-  state.workerUrl = normalizeWorkerUrl(savedWorkerUrl) || "";
-  if (storedWorkerUrl === PREVIOUS_WORKER_URL) {
-    localStorage.setItem(STORAGE_KEYS.WORKER_URL, state.workerUrl);
-  }
-  if (savedWorkerUrl && !state.workerUrl) {
-    localStorage.removeItem(STORAGE_KEYS.WORKER_URL);
-  }
-
-  const workerInput = document.getElementById("workerUrlInput");
-  if (workerInput && state.workerUrl) {
-    workerInput.value = state.workerUrl;
-  }
-}
-
-function checkWorkerConfiguration() {
-  const banner = document.getElementById("configBanner");
-  if (!state.workerUrl) {
-    banner.classList.remove("hidden");
-  } else {
-    banner.classList.add("hidden");
   }
 }
 
@@ -351,13 +321,6 @@ async function runPlantIdentification() {
 
   if (!state.selectedBlob) {
     showScannerError("Please upload or capture a plant image first.");
-    return;
-  }
-
-  if (!state.workerUrl) {
-    showScannerError(
-      "Cloudflare Worker Proxy URL is not configured. Open 'About & API' to set your free proxy endpoint."
-    );
     return;
   }
 
@@ -789,53 +752,7 @@ function buildHistoryCard(record, allowDelete) {
 }
 
 // ==================== CONFIGURATION & HELPERS ====================
-function bindConfigEvents() {
-  document.getElementById("openConfigModalBtn").addEventListener("click", () => {
-    navigateTo("about");
-  });
-
-  document.getElementById("saveWorkerUrlBtn").addEventListener("click", async () => {
-    const input = document.getElementById("workerUrlInput").value.trim();
-    const statusText = document.getElementById("workerStatusText");
-
-    if (!input) {
-      localStorage.removeItem(STORAGE_KEYS.WORKER_URL);
-      state.workerUrl = "";
-      checkWorkerConfiguration();
-      statusText.textContent = "Endpoint cleared.";
-      return;
-    }
-
-    const normalizedUrl = normalizeWorkerUrl(input);
-    if (!normalizedUrl) {
-      statusText.textContent =
-        "Enter a valid HTTPS Worker URL without a path, query, or credentials.";
-      return;
-    }
-
-    state.workerUrl = normalizedUrl;
-    document.getElementById("workerUrlInput").value = normalizedUrl;
-    localStorage.setItem(STORAGE_KEYS.WORKER_URL, state.workerUrl);
-    checkWorkerConfiguration();
-
-    statusText.textContent = "Testing connection to Cloudflare Worker...";
-    try {
-      const res = await fetch(`${state.workerUrl}/health`);
-      const json = await res.json();
-      if (res.ok && json.configured) {
-        statusText.textContent = "Connected! Cloudflare Worker and Pl@ntNet API key are active.";
-      } else if (res.ok && !json.configured) {
-        statusText.textContent =
-          "Worker reachable, but PLANTNET_API_KEY secret is missing on the Worker.";
-      } else {
-        statusText.textContent = "Worker responded with an error status.";
-      }
-    } catch {
-      statusText.textContent =
-        "Saved URL, but could not reach /health endpoint. Verify the Worker URL.";
-    }
-  });
-
+function bindHistoryEvents() {
   document.getElementById("clearHistoryBtn").addEventListener("click", () => {
     if (confirm("Delete all saved plant scan history from this browser?")) {
       state.history = [];
@@ -865,25 +782,6 @@ function showScannerError(msg) {
 
 function hideScannerError() {
   document.getElementById("scannerError").classList.add("hidden");
-}
-
-function normalizeWorkerUrl(value) {
-  try {
-    const url = new URL(value);
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      (url.pathname !== "/" && url.pathname !== "")
-    ) {
-      return "";
-    }
-    return url.origin;
-  } catch {
-    return "";
-  }
 }
 
 function safeThumbnailDataUrl(value) {

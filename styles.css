@@ -766,18 +766,6 @@ h1, h2, h3 {
   gap: 0.5rem;
 }
 
-.endpoint-form {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 0.65rem;
-  max-width: 640px;
-}
-
-.small-note {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-}
-
 .hidden {
   display: none !important;
 }

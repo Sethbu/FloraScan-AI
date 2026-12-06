@@ -37,14 +37,6 @@
   </header>
 
   <main class="container main-content">
-    <!-- Global Proxy Configuration Banner (shown if Worker URL not set) -->
-    <div id="configBanner" class="alert alert-warning hidden" role="alert">
-      <div class="alert-content">
-        <strong>Backend Proxy URL Required:</strong> Configure your deployed Cloudflare Worker URL to run real AI plant identification.
-      </div>
-      <button class="btn btn-sm btn-outline" id="openConfigModalBtn">Configure Endpoint</button>
-    </div>
-
     <!-- ==================== 1. DASHBOARD VIEW ==================== -->
     <section id="view-dashboard" class="view active">
       <div class="hero-card">
@@ -323,13 +315,8 @@
           <li><strong>Taxonomic & Botanical Enrichment (GBIF & Wikipedia REST APIs):</strong> Free, keyless public APIs providing canonical taxonomic hierarchy, GBIF Occurrence/Species IDs, and verified botanical summaries.</li>
         </ul>
 
-        <h3>Serverless Proxy Endpoint Settings</h3>
-        <p class="muted">Enter your deployed Cloudflare Worker URL (e.g., <code>https://florascan-ai-proxy.your-subdomain.workers.dev</code>):</p>
-        <div class="endpoint-form">
-          <input type="url" id="workerUrlInput" class="form-control" placeholder="https://florascan-ai-proxy.your-name.workers.dev" />
-          <button class="btn btn-primary" id="saveWorkerUrlBtn">Save Endpoint</button>
-        </div>
-        <p id="workerStatusText" class="muted small-note"></p>
+        <h3>Serverless Proxy</h3>
+        <p class="muted">The Cloudflare Worker endpoint is configured automatically. No manual setup is needed.</p>
       </div>
     </section>
   </main>
