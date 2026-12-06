@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FloraScan AI – Intelligent Plant Identification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#dashboard" class="brand" data-nav="dashboard">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-title">FloraScan AI</span>
+          <span class="brand-sub">Botanical Research Scanner</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-target="dashboard">Dashboard</button>
+        <button class="nav-btn" data-target="scanner">Plant Scanner</button>
+        <button class="nav-btn" data-target="results" id="navResultsBtn" disabled>Results</button>
+        <button class="nav-btn" data-target="history">Scan History <span class="badge" id="historyBadge">0</span></button>
+        <button class="nav-btn" data-target="about">About & API</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Global Proxy Configuration Banner (shown if Worker URL not set) -->
+    <div id="configBanner" class="alert alert-warning hidden" role="alert">
+      <div class="alert-content">
+        <strong>Backend Proxy URL Required:</strong> Configure your deployed Cloudflare Worker URL to run real AI plant identification.
+      </div>
+      <button class="btn btn-sm btn-outline" id="openConfigModalBtn">Configure Endpoint</button>
+    </div>
+
+    <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view active">
+      <div class="hero-card">
+        <div class="hero-text">
+          <span class="pill">Pl@ntNet Computer Vision + GBIF Taxonomy</span>
+          <h1>Scientific Plant Identification Powered by AI</h1>
+          <p>
+            Capture or upload photographs of leaves, flowers, fruits, or bark to identify vascular plant species with verified binomial nomenclature, taxonomic classification, and global biodiversity records.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-target="scanner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              Start Plant Scan
+            </button>
+            <button class="btn btn-secondary btn-lg" data-target="about">API & Data Sources</button>
+          </div>
+        </div>
+
+        <div class="stats-panel">
+          <div class="stat-box">
+            <span class="stat-label">Total Plants Scanned</span>
+            <span class="stat-value" id="totalScansCount">0</span>
+            <span class="stat-note">Stored locally in browser</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">AI Recognition Engine</span>
+            <span class="stat-value stat-sm">Pl@ntNet v2</span>
+            <span class="stat-note">50,000+ documented species</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Taxonomic Authority</span>
+            <span class="stat-value stat-sm">GBIF Backbone</span>
+            <span class="stat-note">Verified binomial nomenclature</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2>Recently Identified Specimens</h2>
+        <button class="btn btn-link" data-target="history">View All History &rarr;</button>
+      </div>
+
+      <div id="recentScansGrid" class="cards-grid">
+        <div class="empty-state">
+          <p>No plants scanned yet. Click <strong>Start Plant Scan</strong> to analyze your first specimen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PLANT SCANNER VIEW ==================== -->
+    <section id="view-scanner" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Botanical Specimen Scanner</h2>
+          <p class="muted">Capture a live photo or upload a clear image focusing on a single plant organ.</p>
+        </div>
+      </div>
+
+      <div class="scanner-layout">
+        <!-- Left Column: Input Controls -->
+        <div class="card">
+          <div class="mode-tabs" role="tablist">
+            <button class="mode-tab active" id="tabUpload" role="tab" aria-selected="true">Upload Photo</button>
+            <button class="mode-tab" id="tabCamera" role="tab" aria-selected="false">Device Camera</button>
+          </div>
+
+          <!-- Upload Panel -->
+          <div id="panelUpload" class="input-panel">
+            <label for="fileInput" class="dropzone" id="dropzone">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span class="dropzone-title">Drag & drop a plant image here, or click to browse</span>
+              <span class="dropzone-sub">Supports JPG, PNG, WEBP up to 10 MB</span>
+              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden />
+            </label>
+          </div>
+
+          <!-- Camera Panel -->
+          <div id="panelCamera" class="input-panel hidden">
+            <div class="camera-wrapper">
+              <video id="cameraVideo" autoplay playsinline muted></video>
+              <canvas id="cameraCanvas" hidden></canvas>
+              <div id="cameraPlaceholder" class="camera-placeholder">
+                <p>Camera stream inactive</p>
+                <button class="btn btn-primary" id="startCameraBtn">Enable Camera</button>
+              </div>
+            </div>
+            <div class="camera-controls">
+              <button class="btn btn-secondary" id="switchCameraBtn" disabled>
+                Switch Camera
+              </button>
+              <button class="btn btn-primary" id="capturePhotoBtn" disabled>
+                Capture Photo
+              </button>
+              <button class="btn btn-outline" id="stopCameraBtn" disabled>
+                Stop
+              </button>
+            </div>
+            <p id="cameraErrorMsg" class="error-text hidden"></p>
+          </div>
+
+          <!-- Organ Selection -->
+          <div class="form-group">
+            <label for="organSelect">Primary Plant Organ Visible (Improves AI Accuracy)</label>
+            <select id="organSelect" class="form-control">
+              <option value="auto" selected>Auto-detect (General Specimen)</option>
+              <option value="leaf">Leaf / Foliage</option>
+              <option value="flower">Flower / Inflorescence</option>
+              <option value="fruit">Fruit / Seed</option>
+              <option value="bark">Bark / Stem</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Right Column: Preview & Execution -->
+        <div class="card preview-card">
+          <h3>Specimen Preview</h3>
+          <div class="preview-box" id="previewBox">
+            <img id="previewImage" alt="Selected plant specimen preview" class="hidden" />
+            <div id="previewEmpty" class="preview-empty">
+              <span>No image selected</span>
+              <small>Upload or capture a photograph to preview before scanning</small>
+            </div>
+          </div>
+
+          <div id="scannerError" class="alert alert-danger hidden" role="alert"></div>
+
+          <div class="preview-actions">
+            <button class="btn btn-outline" id="clearImageBtn" disabled>Clear Image</button>
+            <button class="btn btn-primary btn-lg" id="identifyBtn" disabled>
+              <span id="identifyBtnText">Identify Plant</span>
+            </button>
+          </div>
+
+          <!-- Loading Overlay -->
+          <div id="loadingState" class="loading-box hidden" aria-live="polite">
+            <div class="spinner"></div>
+            <div>
+              <strong>Analyzing botanical features...</strong>
+              <p id="loadingStepText">Sending specimen to Pl@ntNet neural network...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. IDENTIFICATION RESULTS VIEW ==================== -->
+    <section id="view-results" class="view">
+      <div class="section-header">
+        <button class="btn btn-outline" data-target="scanner">&larr; Scan Another Plant</button>
+        <span class="muted" id="resultTimestamp"></span>
+      </div>
+
+      <!-- Low Confidence Warning Banner -->
+      <div id="lowConfidenceBanner" class="alert alert-warning hidden" role="alert">
+        <strong>Uncertain Identification (Low Confidence):</strong> The top model confidence score is below 35%. The image may be blurry, obstructed, or depict a cultivar/species underrepresented in the dataset. Verify carefully against the top 3 matches below.
+      </div>
+
+      <div class="results-grid">
+        <!-- Left: Specimen Image & Core Identity -->
+        <div class="card result-hero-card">
+          <img id="resImage" alt="Scanned plant photograph" class="result-photo" />
+          <div class="confidence-meter">
+            <div class="confidence-header">
+              <span>AI Confidence Score</span>
+              <strong id="resConfidenceText">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="resConfidenceBar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="taxonomy-box">
+            <h4>Taxonomic Classification</h4>
+            <dl class="taxonomy-list">
+              <div><dt>Kingdom</dt><dd id="taxKingdom">Plantae</dd></div>
+              <div><dt>Phylum</dt><dd id="taxPhylum">Not available</dd></div>
+              <div><dt>Class</dt><dd id="taxClass">Not available</dd></div>
+              <div><dt>Order</dt><dd id="taxOrder">Not available</dd></div>
+              <div><dt>Family</dt><dd id="taxFamily">Not available</dd></div>
+              <div><dt>Genus</dt><dd id="taxGenus">Not available</dd></div>
+              <div><dt>Species</dt><dd><em id="taxSpecies">Not available</em></dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <!-- Right: Scientific Monograph & Top 3 Matches -->
+        <div class="result-details-col">
+          <div class="card">
+            <span class="pill" id="resFamilyBadge">Family</span>
+            <h1 id="resCommonName" class="specimen-common">Common Name</h1>
+            <p class="specimen-scientific">
+              <em id="resScientificName">Scientific name</em>
+              <span id="resAuthorship" class="authorship"></span>
+            </p>
+
+            <div class="info-block">
+              <h3>Botanical Description</h3>
+              <p id="resDescription">Not available</p>
+            </div>
+
+            <div class="info-two-col">
+              <div class="info-block">
+                <h3>Physical Characteristics & Organ Match</h3>
+                <p id="resCharacteristics">Not available</p>
+              </div>
+              <div class="info-block">
+                <h3>Native Habitat & Ecology</h3>
+                <p id="resHabitat">Not available</p>
+              </div>
+            </div>
+
+            <div class="info-two-col">
+              <div class="info-block">
+                <h3>Geographic Distribution</h3>
+                <p id="resDistribution">Not available</p>
+              </div>
+              <div class="info-block">
+                <h3>Taxonomic & Botanical Notes</h3>
+                <p id="resFacts">Not available</p>
+              </div>
+            </div>
+
+            <div class="info-block">
+              <h3>Authoritative Botanical References</h3>
+              <div id="resReferences" class="ref-links"></div>
+            </div>
+          </div>
+
+          <!-- Top 3 Matches -->
+          <div class="card">
+            <h3>Top 3 Candidate Species Matches</h3>
+            <p class="muted">Click any candidate below to inspect its taxonomic record.</p>
+            <div id="topMatchesList" class="matches-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SCAN HISTORY VIEW ==================== -->
+    <section id="view-history" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Local Scan History</h2>
+          <p class="muted">Saved specimens stored privately in your browser's LocalStorage.</p>
+        </div>
+        <button class="btn btn-danger-outline" id="clearHistoryBtn">Clear All History</button>
+      </div>
+
+      <div id="historyListGrid" class="cards-grid">
+        <div class="empty-state">
+          <p>No scan records found.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ABOUT & API VIEW ==================== -->
+    <section id="view-about" class="view">
+      <div class="card prose-card">
+        <h2>About FloraScan AI</h2>
+        <p>
+          FloraScan AI is an open-source botanical identification platform designed for students, researchers, and citizen scientists. Rather than relying on generic labels, it pairs deep-learning plant organ recognition with authoritative taxonomic backbones.
+        </p>
+
+        <h3>100% Free Technology Stack & API Architecture</h3>
+        <ul class="clean-list">
+          <li><strong>Frontend:</strong> Semantic HTML5, CSS3 Custom Properties, Vanilla ES6+ JavaScript, Browser <code>MediaDevices</code> API, and <code>localStorage</code> persistence.</li>
+          <li><strong>AI Identification Engine (Pl@ntNet API v2):</strong> Uses Pl@ntNet's free developer tier (<strong>500 requests/day</strong>, no credit card required) to classify leaves, flowers, fruits, and bark across 50,000+ vascular plant species.</li>
+          <li><strong>Serverless Security Proxy (Cloudflare Workers):</strong> Protects the Pl@ntNet API key from browser exposure using Cloudflare's free tier (<strong>100,000 requests/day</strong>).</li>
+          <li><strong>Taxonomic & Botanical Enrichment (GBIF & Wikipedia REST APIs):</strong> Free, keyless public APIs providing canonical taxonomic hierarchy, GBIF Occurrence/Species IDs, and verified botanical summaries.</li>
+        </ul>
+
+        <h3>Serverless Proxy Endpoint Settings</h3>
+        <p class="muted">Enter your deployed Cloudflare Worker URL (e.g., <code>https://florascan-ai-proxy.your-subdomain.workers.dev</code>):</p>
+        <div class="endpoint-form">
+          <input type="url" id="workerUrlInput" class="form-control" placeholder="https://florascan-ai-proxy.your-name.workers.dev" />
+          <button class="btn btn-primary" id="saveWorkerUrlBtn">Save Endpoint</button>
+        </div>
+        <p id="workerStatusText" class="muted small-note"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

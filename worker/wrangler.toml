@@ -1,0 +1,19 @@
+name = "florascan-ai-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Replace with the exact HTTPS origin hosting the frontend. For multiple origins,
+# use a comma-separated list; do not use a wildcard or include paths/trailing slashes.
+ALLOWED_ORIGINS = "https://your-site.pages.dev"
+
+# Set the API key with `wrangler secret put PLANTNET_API_KEY`; never put it in public/.
+# Rate-limit bindings require Wrangler 4.36.0 or later.
+[[ratelimits]]
+name = "IDENTIFY_RATE_LIMIT"
+# Use a unique numeric namespace ID for this Worker in your Cloudflare account.
+namespace_id = "741205"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
