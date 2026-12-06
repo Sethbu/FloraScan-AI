@@ -10,7 +10,8 @@ const STORAGE_KEYS = {
 };
 
 // Default Cloudflare Worker endpoint (users can override in About & API tab)
-const DEFAULT_WORKER_URL = "";
+const DEFAULT_WORKER_URL = "https://florascan-ai-proxy.sethmugar.workers.dev";
+const PREVIOUS_WORKER_URL = "https://florascan-ai.sethmugar.workers.dev";
 
 const state = {
   selectedBlob: null,
@@ -42,8 +43,15 @@ function loadPersistedState() {
     state.history = [];
   }
 
-  const savedWorkerUrl = localStorage.getItem(STORAGE_KEYS.WORKER_URL) || DEFAULT_WORKER_URL;
+  const storedWorkerUrl = localStorage.getItem(STORAGE_KEYS.WORKER_URL);
+  const savedWorkerUrl =
+    !storedWorkerUrl || storedWorkerUrl === PREVIOUS_WORKER_URL
+      ? DEFAULT_WORKER_URL
+      : storedWorkerUrl;
   state.workerUrl = normalizeWorkerUrl(savedWorkerUrl) || "";
+  if (storedWorkerUrl === PREVIOUS_WORKER_URL) {
+    localStorage.setItem(STORAGE_KEYS.WORKER_URL, state.workerUrl);
+  }
   if (savedWorkerUrl && !state.workerUrl) {
     localStorage.removeItem(STORAGE_KEYS.WORKER_URL);
   }
